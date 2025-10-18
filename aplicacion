@@ -1,0 +1,54 @@
+#include <Wire.h>
+#include <Adafruit_MPR121.h>
+#include <LiquidCrystal_I2C.h>
+
+Adafruit_MPR121 cap = Adafruit_MPR121();
+LiquidCrystal_I2C lcd(0x27, 16, 2);  // Cambia a 0x3F si no es 0x27
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+
+  if (!cap.begin(0x5A)) {
+    Serial.println("MPR121 no encontrado");
+    while (1);
+  }
+
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Sensor Listo");
+  delay(1000);
+  lcd.clear();
+}
+
+void loop() {
+  uint16_t touched = cap.touched();
+  int sensores_activos = 0;
+
+  // Contamos cuántos sensores de E0 a E4 están activos
+  for (int i = 0; i < 5; i++) {
+    if (touched & (1 << i)) {
+      sensores_activos++;
+    }
+  }
+
+  int porcentaje = sensores_activos * 20; // 5 niveles = 20% cada uno
+
+  // Mostrar en LCD
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Nivel de agua:");
+  lcd.setCursor(0, 1);
+  lcd.print(porcentaje);
+  lcd.print("% llena");
+
+  // También en monitor serial
+  Serial.print("Sensores activos: ");
+  Serial.print(sensores_activos);
+  Serial.print(" --> ");
+  Serial.print(porcentaje);
+  Serial.println("%");
+
+  delay(500);
+}
